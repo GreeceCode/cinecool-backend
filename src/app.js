@@ -3,6 +3,7 @@ const cors = require('cors');
 require('dotenv').config();
 
 const authRouter = require('./routers/authRouter');
+const auditHistoryRouter = require('./routers/auditHistoryRouter');
 const inicializarUsuarios = require('./config/initUsers'); // <--- 1. Importas el archivo que creamos
 
 const app = express();
@@ -11,6 +12,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use('/api/auth', authRouter);
+app.use('/api', auditHistoryRouter);
 
 PORT = process.env.PORT || 4000;
 
