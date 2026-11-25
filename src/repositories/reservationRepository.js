@@ -9,6 +9,7 @@ class ReservationRepository {
             FROM Funcion f
             JOIN Pelicula p ON f.id_pelicula = p.id_pelicula
             JOIN Sala s ON f.id_sala = s.id_sala
+            WHERE f.activa = 1
         `);
         return rows;
     }

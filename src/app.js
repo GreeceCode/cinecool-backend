@@ -11,11 +11,15 @@ app.use(express.json());
 const authRouter = require('./routers/authRouter');
 const movieRoutes = require('./routes/movieRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
+const showRoutes = require('./routes/showRoutes');
+const salaRoutes = require('./routes/salaRoutes');
 
 // 2. Montaje de Rutas
 app.use('/api/auth', authRouter);
 app.use('/api/movies', movieRoutes);
 app.use('/api/reservations', reservationRoutes);
+app.use('/api/shows', showRoutes);
+app.use('/api/salas', salaRoutes);
 
 const PORT = process.env.PORT || 4000;
 
