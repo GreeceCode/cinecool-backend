@@ -6,7 +6,7 @@ class ReservationController {
             const functions = await reservationRepository.getAllFunctions();
             res.json(functions);
         } catch (error) {
-            console.log("🔥 ERROR REAL DE MYSQL:", error.message); // <--- Agrega esto
+            console.log("🔥 ERROR REAL DE MYSQL:", error.message); 
             res.status(500).json({ error: 'Error al obtener las funciones', detalle: error.message });
         }
     }

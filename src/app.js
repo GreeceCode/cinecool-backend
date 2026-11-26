@@ -11,6 +11,7 @@ app.use(express.json());
 const authRouter = require('./routers/authRouter');
 const movieRoutes = require('./routes/movieRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
+const reportsRoutes = require('./routes/reports.routes');
 
 // 2. Montaje de Rutas
 app.use('/api/auth', authRouter);
@@ -26,3 +27,5 @@ app.get('/', (req, res) => {
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en el puerto ${PORT}`);
 });
+
+app.use('/api/reports', reportsRoutes);
