@@ -53,7 +53,7 @@ async function getDeletedOrInactiveRecords() {
     );
     records.push(...inactiveUsers);
   } catch (err) {
-    
+    console.warn('⚠️ Auditoría Usuario:', err.message);
   }
 
   try {
@@ -70,7 +70,7 @@ async function getDeletedOrInactiveRecords() {
     );
     records.push(...cancelledPurchases);
   } catch (err) {
-
+    console.warn('⚠️ Auditoría Compra:', err.message);
   }
 
   try {
@@ -86,7 +86,7 @@ async function getDeletedOrInactiveRecords() {
     );
     records.push(...inactiveMovies);
   } catch (err) {
- 
+    console.warn('⚠️ Auditoría Pelicula:', err.message);
   }
 
   try {
@@ -104,7 +104,7 @@ async function getDeletedOrInactiveRecords() {
     );
     records.push(...inactiveShows);
   } catch (err) {
-    
+    console.warn('⚠️ Auditoría Funcion:', err.message);
   }
 
   return records;
