@@ -1,6 +1,8 @@
-const db = require('../config/db'); 
+const db = require('../config/db');
 
-// 1. Ventas por rango de fechas
+const COMPRA_ACTIVA_COND = `LOWER(COALESCE(c.estado, 'activa')) NOT IN ('cancelada', 'inactiva', 'eliminada', '0')`;
+
+// 1. Ventas por rango de fechas (excluyendo compras canceladas/inactivas)
 const findSalesByDate = async (fechaInicio, fechaFin) => {
   const query = `
     SELECT 
@@ -17,6 +19,7 @@ const findSalesByDate = async (fechaInicio, fechaFin) => {
     LEFT JOIN Funcion f ON dc.id_funcion = f.id_funcion
     LEFT JOIN Pelicula p ON f.id_pelicula = p.id_pelicula
     WHERE DATE(c.fecha_hora) BETWEEN ? AND ?
+      AND ${COMPRA_ACTIVA_COND}
     GROUP BY c.id_compra, c.fecha_hora, u.nombre, c.metodo_pago, c.total
     ORDER BY c.fecha_hora DESC
   `;
@@ -26,30 +29,30 @@ const findSalesByDate = async (fechaInicio, fechaFin) => {
 
 // 2. Indicadores KPI (Totales, Promedio, Máximo y Mínimo)
 const getKpisSummary = async () => {
-  // Total, promedio, compra máxima y compra mínima
   const [resumenGeneral] = await db.query(`
     SELECT 
       COALESCE(SUM(total), 0) AS totalIngresos,
       COALESCE(AVG(total), 0) AS promedioGasto,
       COALESCE(MAX(total), 0) AS ventaMaxima,
       COALESCE(MIN(total), 0) AS ventaMinima
-    FROM Compra
+    FROM Compra c
+    WHERE ${COMPRA_ACTIVA_COND}
   `);
 
-  // Película con máxima recaudación
   const [topPelicula] = await db.query(`
     SELECT 
       p.titulo,
       SUM(dc.subtotal) AS recaudacion
     FROM DetalleCompra dc
+    INNER JOIN Compra c ON dc.id_compra = c.id_compra
     INNER JOIN Funcion f ON dc.id_funcion = f.id_funcion
     INNER JOIN Pelicula p ON f.id_pelicula = p.id_pelicula
+    WHERE ${COMPRA_ACTIVA_COND}
     GROUP BY p.id_pelicula, p.titulo
     ORDER BY recaudacion DESC
     LIMIT 1
   `);
 
-  // Función con mínima afluencia
   const [minFuncion] = await db.query(`
     SELECT 
       CONCAT(p.titulo, ' (', DATE_FORMAT(f.fecha_hora, '%d/%m %H:%i'), ')') AS detalleFuncion,
@@ -57,6 +60,7 @@ const getKpisSummary = async () => {
     FROM Funcion f
     INNER JOIN Pelicula p ON f.id_pelicula = p.id_pelicula
     LEFT JOIN DetalleCompra dc ON f.id_funcion = dc.id_funcion
+    LEFT JOIN Compra c ON dc.id_compra = c.id_compra AND ${COMPRA_ACTIVA_COND}
     GROUP BY f.id_funcion, p.titulo, f.fecha_hora
     ORDER BY ticketsVendidos ASC
     LIMIT 1
@@ -82,16 +86,16 @@ const getFinancialSummary = async (fechaInicio, fechaFin) => {
   const [rows] = await db.query(
     `
     SELECT 
-      COALESCE(SUM(total), 0) AS ingresosBrutos,
-      COUNT(id_compra) AS totalOperaciones
-    FROM Compra
-    WHERE DATE(fecha_hora) BETWEEN ? AND ?
+      COALESCE(SUM(c.total), 0) AS ingresosBrutos,
+      COUNT(c.id_compra) AS totalOperaciones
+    FROM Compra c
+    WHERE DATE(c.fecha_hora) BETWEEN ? AND ?
+      AND ${COMPRA_ACTIVA_COND}
     `,
     [fechaInicio, fechaFin]
   );
 
   const ingresos = Number(rows[0]?.ingresosBrutos || 0);
-  // Estimación de margen operativo del 70% neto después de costos operativos/licencias
   const utilidadEstimada = ingresos * 0.7;
 
   return {
