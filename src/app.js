@@ -8,6 +8,8 @@ const auditHistoryRouter = require('./routers/auditHistoryRouter');
 const movieRoutes = require('./routes/movieRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
 const reportsRoutes = require('./routes/reports.routes');
+const showRoutes = require('./routes/showRoutes');
+const salaRoutes = require('./routes/salaRoutes');
 const inicializarUsuarios = require('./config/initUsers');
 
 const app = express();
@@ -21,6 +23,8 @@ app.use('/api', auditHistoryRouter);
 app.use('/api/movies', movieRoutes);
 app.use('/api/reservations', reservationRoutes);
 app.use('/api/reports', reportsRoutes);
+app.use('/api/shows', showRoutes);
+app.use('/api/salas', salaRoutes);
 
 const PORT = process.env.PORT || 4000;
 

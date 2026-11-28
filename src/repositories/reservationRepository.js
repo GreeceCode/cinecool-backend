@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { FUNCION_ACTIVA } = require('./stockSql');
 
 class ReservationRepository {
     // 1. Obtener todas las funciones disponibles para las películas
@@ -9,6 +10,7 @@ class ReservationRepository {
             FROM Funcion f
             JOIN Pelicula p ON f.id_pelicula = p.id_pelicula
             JOIN Sala s ON f.id_sala = s.id_sala
+            WHERE ${FUNCION_ACTIVA}
         `);
         return rows;
     }

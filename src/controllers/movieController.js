@@ -1,4 +1,5 @@
 const movieRepository = require('../repositories/movieRepository');
+const { normalizarFecha } = require('../utils/fechas');
 
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -58,6 +59,40 @@ const listarCartelera = async (req, res) => {
   } catch (error) {
     console.error('Error al listar cartelera:', error);
     res.status(500).json({ message: 'Error al obtener la cartelera' });
+  }
+};
+
+// GET /api/movies/search?fechaInicio=YYYY-MM-DD&fechaFin=YYYY-MM-DD[&genero=][&q=]
+// Cartelera filtrada por rango de fechas (con las funciones de cada película en ese rango).
+const buscarPorFechas = async (req, res) => {
+  try {
+    const { fechaInicio, fechaFin, genero, q } = req.query;
+
+    if (!fechaInicio && !fechaFin) {
+      return res
+        .status(400)
+        .json({ message: 'Indica al menos fechaInicio o fechaFin (formato YYYY-MM-DD)' });
+    }
+
+    const inicio = fechaInicio ? normalizarFecha(fechaInicio) : null;
+    const fin = fechaFin ? normalizarFecha(fechaFin) : null;
+    if ((fechaInicio && !inicio) || (fechaFin && !fin)) {
+      return res.status(400).json({ message: 'Las fechas deben tener el formato YYYY-MM-DD y ser válidas' });
+    }
+    if (inicio && fin && inicio > fin) {
+      return res.status(400).json({ message: 'fechaInicio no puede ser posterior a fechaFin' });
+    }
+
+    const movies = await movieRepository.buscarPorRango({
+      fechaInicio: inicio,
+      fechaFin: fin,
+      genero: genero ? String(genero).trim() : null,
+      texto: q ? String(q).trim() : null,
+    });
+    res.json(movies);
+  } catch (error) {
+    console.error('Error en la búsqueda por fechas:', error);
+    res.status(500).json({ message: 'Error al buscar películas por rango de fechas' });
   }
 };
 
@@ -132,6 +167,13 @@ const eliminarPelicula = async (req, res) => {
     const existe = await movieRepository.getById(id);
     if (!existe) return res.status(404).json({ message: 'Película no encontrada' });
 
+    const vendidas = await movieRepository.contarEntradasVendidas(id);
+    if (vendidas > 0) {
+      return res.status(409).json({
+        message: `No se puede eliminar: la película tiene ${vendidas} entrada(s) vendida(s). Desactiva sus funciones en su lugar.`,
+      });
+    }
+
     await movieRepository.remove(id);
     res.json({ message: 'Película eliminada correctamente' });
   } catch (error) {
@@ -143,6 +185,7 @@ const eliminarPelicula = async (req, res) => {
 module.exports = {
   listarPeliculas,
   listarCartelera,
+  buscarPorFechas,
   buscarPorGenero,
   obtenerDetalle,
   crearPelicula,
